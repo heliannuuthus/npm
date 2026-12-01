@@ -2,7 +2,7 @@ import { FileView, Notice, Plugin, TFile, WorkspaceLeaf, getFrontMatterInfo, nor
 import { cleanMarkdownBody, getMarkdownImports, inlineMarkdownImports } from "@heliannuuthus/unified/source";
 import { buildTermIndex, renderMarkdown, type MarkdownPreview, type TermEntry } from "./render-markdown";
 
-const VIEW_TYPE = "shared-blog-markdown";
+const VIEW_TYPE = "heliannuuthus-unified";
 
 interface PluginData {
   terms?: TermEntry[];
@@ -27,7 +27,7 @@ class PreviewView extends FileView {
   }
 
   getDisplayText() {
-    return this.file ? `${this.file.basename} · Blog Preview` : "Blog Preview";
+    return this.file ? `${this.file.basename} · Preview` : "Heliannuuthus Unified Preview";
   }
 
   async onOpen() {
@@ -120,7 +120,7 @@ class PreviewView extends FileView {
   }
 }
 
-export default class SharedBlogMarkdown extends Plugin {
+export default class HeliannuuthusUnifiedPlugin extends Plugin {
   private terms: Map<string, TermEntry> = new Map();
 
   async onload() {
@@ -134,14 +134,14 @@ export default class SharedBlogMarkdown extends Plugin {
     this.registerExtensions(["mdx"], VIEW_TYPE);
     this.addCommand({
       id: "open-preview",
-      name: "Open blog preview",
+      name: "Open preview",
       checkCallback: (checking) => {
         const file = workspace.getActiveFile();
         if (!file || (file.extension !== "md" && file.extension !== "mdx")) return false;
         if (!checking) {
           const leaf = workspace.getLeavesOfType(VIEW_TYPE)[0] ?? workspace.getLeaf("split");
           void leaf.setViewState({ type: VIEW_TYPE, state: { file: file.path }, active: true })
-            .catch((error: unknown) => new Notice(`Unable to open blog preview. ${String(error)}`));
+            .catch((error: unknown) => new Notice(`Unable to open preview. ${String(error)}`));
         }
         return true;
       }

@@ -47,7 +47,7 @@ export async function renderMarkdown(
     resolveTerm
   }).use(rehypeStringify, { allowDangerousHtml: true }).process(source);
 
-  const element = createDiv({ cls: "markdown-rendered shared-blog-preview" });
+  const element = createDiv({ cls: "markdown-rendered heliannuuthus-unified-preview" });
   element.append(sanitizeHTMLToDom(String(html)));
   const component = new Component();
 
@@ -63,7 +63,7 @@ export async function renderMarkdown(
     component,
     enhance() {
       void renderCodeAndMath(app, element, file.path, component).catch((error: unknown) => {
-        console.error("Shared Blog Markdown could not enhance code or math", error);
+        console.error("Heliannuuthus Unified could not enhance code or math", error);
       });
       for (const island of element.querySelectorAll<HTMLElement>('[data-island="Markmap"]')) {
         renderMarkmap(island, component);
@@ -75,7 +75,7 @@ export async function renderMarkdown(
 function renderSwitchable(island: HTMLElement, tabs: boolean) {
   const panels = [...island.querySelectorAll<HTMLElement>(tabs ? ":scope > [data-tab]" : ":scope > [data-step]")];
   if (!panels.length) return;
-  const header = tabs ? island.createDiv({ cls: "shared-blog-tabs", prepend: true }) : null;
+  const header = tabs ? island.createDiv({ cls: "heliannuuthus-unified-tabs", prepend: true }) : null;
   const bodies: HTMLElement[] = [];
   const buttons = panels.map((panel, index) => {
     const title = tabs ? panel.dataset.tab || "Tab" : panel.dataset.step || `Step ${index + 1}`;
@@ -102,7 +102,7 @@ function renderInlineInfo(app: App, island: HTMLElement) {
   const { tip, slug, termTitle, definition } = island.dataset;
   const body = tip || definition;
   if (!body) return;
-  const button = createEl("button", { cls: "shared-blog-inline", attr: { type: "button" } });
+  const button = createEl("button", { cls: "heliannuuthus-unified-inline", attr: { type: "button" } });
   button.append(...island.childNodes);
   island.replaceWith(button);
   setTooltip(button, body);

@@ -1,7 +1,7 @@
 {
   "name": "@heliannuuthus/obsidian",
   "version": "1.0.0",
-  "description": "Obsidian preview plugin (Shared Blog Markdown) and cross-platform Vault installer CLI",
+  "description": "Obsidian preview plugin (heliannuuthus-unified) and cross-platform Vault installer CLI",
   "type": "module",
   "publishConfig": {
     "access": "public"
@@ -15,7 +15,7 @@
     "heliannuuthus-obsidian": "./bin/install.mjs"
   },
   "files": [
-    "dist/shared-blog-markdown",
+    "dist/heliannuuthus-unified",
     "bin",
     "README.md"
   ],

@@ -13,7 +13,7 @@ function printHelp() {
   console.log(`Usage:
   npx @heliannuuthus/obsidian [vault-path] [options]
 
-Install the Shared Blog Markdown plugin into an Obsidian vault.
+Install the Heliannuuthus Unified plugin (heliannuuthus-unified) into an Obsidian vault.
 If no vault path is provided, the active or most recently used vault in
 Obsidian's obsidian.json registry is selected automatically.
 
@@ -196,7 +196,7 @@ async function main() {
   }
 
   const pkgRoot = fileURLToPath(new URL("..", import.meta.url));
-  const distBase = path.join(pkgRoot, "dist", "shared-blog-markdown");
+  const distBase = path.join(pkgRoot, "dist", "heliannuuthus-unified");
   const manifestPath = path.join(distBase, "manifest.json");
   if (!fs.existsSync(manifestPath)) {
     console.error(
@@ -208,7 +208,7 @@ async function main() {
   }
 
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  const pluginId = manifest.id || "shared-blog-markdown";
+  const pluginId = manifest.id || "heliannuuthus-unified";
   const obsidianConfigDir = path.join(vaultDir, ".obsidian");
   const targetPluginDir = path.join(obsidianConfigDir, "plugins", pluginId);
 
