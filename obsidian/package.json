@@ -1,15 +1,39 @@
 {
   "name": "@heliannuuthus/obsidian",
   "version": "1.0.0",
-  "description": "Obsidian preview plugin (heliannuuthus-unified) and cross-platform Vault installer CLI",
-  "type": "module",
-  "publishConfig": {
-    "access": "public"
+  "description": "Obsidian preview plugin (heliannuuthus-unified) and cross-platform Vault installer CLI for @heliannuuthus/unified",
+  "license": "MIT",
+  "author": {
+    "name": "heliannuuthus",
+    "email": "heliannuuthus@gmail.com",
+    "url": "https://heliannuuthus.github.io"
+  },
+  "homepage": "https://github.com/heliannuuthus/npm/tree/main/obsidian#readme",
+  "bugs": {
+    "url": "https://github.com/heliannuuthus/npm/issues"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/heliannuuthus/npm.git",
+    "url": "git+https://github.com/heliannuuthus/npm.git",
     "directory": "obsidian"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "unified",
+    "remark",
+    "rehype",
+    "markdown",
+    "mdx",
+    "preview",
+    "markmap",
+    "mermaid",
+    "cli"
+  ],
+  "type": "module",
+  "packageManager": "pnpm@10.32.1",
+  "publishConfig": {
+    "access": "public"
   },
   "bin": {
     "heliannuuthus-obsidian": "./bin/install.mjs"
@@ -17,7 +41,8 @@
   "files": [
     "dist/heliannuuthus-unified",
     "bin",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=24"
