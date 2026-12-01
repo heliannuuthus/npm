@@ -1,35 +1,54 @@
 # @heliannuuthus/obsidian
 
-基于 `@heliannuuthus/unified` 的 Obsidian 预览插件（`heliannuuthus-unified`），内置预构建产物和跨平台安装 CLI（Windows / macOS / Linux）。
+[![npm version](https://img.shields.io/npm/v/@heliannuuthus/obsidian.svg)](https://www.npmjs.com/package/@heliannuuthus/obsidian)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](https://nodejs.org)
 
-## 一键安装到 Obsidian Vault
+An [Obsidian](https://obsidian.md) preview plugin (**Heliannuuthus Unified**, ID: `heliannuuthus-unified`) powered by [`@heliannuuthus/unified`](https://www.npmjs.com/package/@heliannuuthus/unified), bundled with a zero-build cross-platform CLI installer for Windows, macOS, and Linux.
 
-自动检测本机 `obsidian.json` 中当前打开或最近使用的 Vault 并安装、启用插件：
+## Features
 
-```sh
+- **Full `@heliannuuthus/unified` directive rendering**: admonitions (`:::note`, `:::tip`, etc.), collapsible blocks (`:::collapse`), interactive tabs (`::::tabs`), steps (`::::steps`), inline hints (`:hint`), terminology tooltips/modals (`:term`), and styled text (`:text`).
+- **Diagrams, mind maps & math**: native Obsidian Mermaid, interactive Markmap SVG, Prism syntax highlighting, and MathJax.
+- **Live partial imports**: resolves relative `import Part from "./_partials/part.mdx"` + `<Part />` and refreshes automatically when the note or any imported partial changes.
+- **Native `.mdx` & `.md` support**: opens `.mdx` files directly in preview mode and adds a split-pane preview command for `.md` notes.
+
+## Quick Install
+
+Install or upgrade directly into your active / most recently used Obsidian vault (Windows, macOS, or Linux):
+
+```bash
 npx @heliannuuthus/obsidian
 ```
 
-指定 Vault 路径（例如 Windows）：
+Target a specific vault directory:
 
-```sh
+```bash
 npx @heliannuuthus/obsidian --vault "D:\Notes"
 ```
 
-如需给当前 Vault 额外导入自定义术语表，可按需传 `--glossary-dir`（默认不内置任何术语数据）：
+Optionally import a custom terminology directory into the plugin's `data.json` (no terminology data is bundled by default):
 
-```sh
+```bash
 npx @heliannuuthus/obsidian --vault "D:\Notes" --glossary-dir "D:\path\to\terminologies"
 ```
 
-查看所有参数：
+### CLI Options
 
-```sh
-npx @heliannuuthus/obsidian --help
-```
+| Option | Description |
+|---|---|
+| `-v, --vault <path>` | Target Obsidian vault directory (auto-detected from `obsidian.json` if omitted) |
+| `-g, --glossary-dir <path>` | Optional directory of `.yml` / `.yaml` / `.md` / `.mdx` term definitions to write into `data.json` |
+| `--no-enable` | Copy plugin files without modifying `.obsidian/community-plugins.json` |
+| `--list` | List vaults discovered in Obsidian's registry and exit |
+| `-h, --help` | Display usage help |
 
-## 在 Obsidian 中使用
+## Usage in Obsidian
 
-1. 安装完成后重载 Obsidian（首次启用社区插件时需关闭安全模式 / 确认信任 Vault）。
-2. 打开 `.md` 笔记，在命令面板运行 **Heliannuuthus Unified: Open preview**；`.mdx` 文件会直接以预览视图打开。
-3. 源文件或引用的 partial 保存时预览会自动刷新。
+1. Reload Obsidian after installation. If this is your first community plugin in the vault, disable Restricted Mode under **Settings → Community plugins** and verify **Heliannuuthus Unified** is enabled.
+2. Open any `.md` note and run **`Heliannuuthus Unified: Open preview`** from the Command Palette (`Ctrl+P` / `⌘P`) to open a synced split preview.
+3. `.mdx` files open directly in the preview view.
+
+## License
+
+[MIT](./LICENSE) © heliannuuthus

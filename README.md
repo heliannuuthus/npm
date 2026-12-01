@@ -1,41 +1,43 @@
-# npm
+# heliannuuthus/npm
 
-`@heliannuuthus/*` TypeScript 包与编辑器插件的 pnpm workspace 聚合仓，每个可发布包平铺在仓库根目录。
+[![CI](https://github.com/heliannuuthus/npm/actions/workflows/pipeline.yml/badge.svg)](https://github.com/heliannuuthus/npm/actions/workflows/pipeline.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-## 包清单
+A flat pnpm workspace monorepo hosting publishable `@heliannuuthus/*` TypeScript packages and editor plugins.
 
-| 目录 | 包名 | 说明 |
-|---|---|---|
-| [`unified/`](unified/) | [`@heliannuuthus/unified`](unified/README.md) | 共享 `unified`（`remark` / `rehype`）Markdown 编译器、自定义指令插件、partial 处理与术语表解析 |
-| [`obsidian/`](obsidian/) | [`@heliannuuthus/obsidian`](obsidian/README.md) | Obsidian 预览插件（`heliannuuthus-unified`）与跨平台 Vault 一键安装 CLI |
+## Packages
 
-## 开发命令
+| Directory | Package | Version | Description |
+|---|---|---|---|
+| [`unified/`](unified/) | [`@heliannuuthus/unified`](unified/README.md) | [![npm](https://img.shields.io/npm/v/@heliannuuthus/unified.svg)](https://www.npmjs.com/package/@heliannuuthus/unified) | Shared `unified` (`remark` / `rehype`) Markdown compiler, custom directive plugins, partial loader, and glossary utilities |
+| [`obsidian/`](obsidian/) | [`@heliannuuthus/obsidian`](obsidian/README.md) | [![npm](https://img.shields.io/npm/v/@heliannuuthus/obsidian.svg)](https://www.npmjs.com/package/@heliannuuthus/obsidian) | Obsidian preview plugin (`heliannuuthus-unified`) and cross-platform Vault installer CLI |
 
-需要 Node.js 24+ 和 pnpm：
+## Development
 
-```sh
+Requires Node.js 24+ and pnpm:
+
+```bash
 pnpm install
 pnpm lint
 pnpm build
 ```
 
-单独构建某个包：
+Build an individual package:
 
-```sh
+```bash
 pnpm build:unified
 pnpm build:obsidian
 ```
 
-## 在 Obsidian（Windows / macOS / Linux）安装插件
+## Release
 
-发布到 npm 后，任意系统一行命令即可安装到当前/最近打开的 Obsidian Vault：
+Packages are published to npm with OIDC provenance via GitHub Actions (`pipeline.yml`) when pushing a `v*` tag to `main`:
 
-```sh
-npx @heliannuuthus/obsidian
+```bash
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-也可以显式指定 Vault 目录：
+## License
 
-```sh
-npx @heliannuuthus/obsidian --vault "D:\Notes"
-```
+[MIT](./LICENSE) © heliannuuthus

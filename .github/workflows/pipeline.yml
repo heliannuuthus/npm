@@ -4,6 +4,7 @@ name: Pipeline
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,3 +21,31 @@ jobs:
       workdir: './'
       node-version: '24'
       build: 'build'
+
+  publish-unified:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ci]
+    uses: heliannuuthus/hephaestus/.github/workflows/ci-publish-node.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      workdir: './unified/'
+      node-version: '24'
+      package-manager: 'pnpm'
+      build: 'build'
+      registry-url: 'https://registry.npmjs.org'
+
+  publish-obsidian:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ci, publish-unified]
+    uses: heliannuuthus/hephaestus/.github/workflows/ci-publish-node.yml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      workdir: './obsidian/'
+      node-version: '24'
+      package-manager: 'pnpm'
+      build: 'build'
+      registry-url: 'https://registry.npmjs.org'

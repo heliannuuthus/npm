@@ -1,32 +1,103 @@
 # @heliannuuthus/unified
 
-基于 `unified`（`remark` / `rehype`）的增强 Markdown 编译器、自定义指令插件、partial 导入处理与术语表工具，供博客与 Obsidian 预览插件共用。
+[![npm version](https://img.shields.io/npm/v/@heliannuuthus/unified.svg)](https://www.npmjs.com/package/@heliannuuthus/unified)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](https://nodejs.org)
 
-## 安装
+A shared [`unified`](https://unifiedjs.com/) (`remark` / `rehype`) Markdown compiler, custom directive plugin suite, partial import preprocessor, and glossary loader — designed so the exact same `.md` / `.mdx` source renders identically in web apps (Next.js) and [Obsidian](https://www.npmjs.com/package/@heliannuuthus/obsidian).
 
-```sh
+## Installation
+
+```bash
 pnpm add @heliannuuthus/unified
 ```
 
-## 导出入口
+## Quick Start
 
-总入口 `@heliannuuthus/unified` 导出 `createMarkdownProcessor`，同时支持按子路径导入单个插件或工具：
+### Shared Processor
 
-| 入口 | 导出 | 说明 |
+`createMarkdownProcessor` wires up `remark-parse`, `remark-gfm`, `remark-math`, `remark-directive`, all built-in directive plugins, `remark-rehype` (including directive handlers), and `rehype-slug`:
+
+```ts
+import { createMarkdownProcessor } from "@heliannuuthus/unified";
+import { rehypeProseClasses } from "@heliannuuthus/unified/rehype-prose-classes";
+import { remarkMermaid } from "@heliannuuthus/unified/remark-mermaid";
+import rehypeStringify from "rehype-stringify";
+
+const html = String(
+  await createMarkdownProcessor({
+    source: "posts/example.mdx",
+    resolveTerm: (slug) => terms.get(slug),
+    mermaid: remarkMermaid,
+  })
+    .use(rehypeProseClasses)
+    .use(rehypeStringify, { allowDangerousHtml: true })
+    .process(markdown)
+);
+```
+
+### Individual Plugins
+
+Every plugin and utility is exposed as an explicit ESM subpath with TypeScript declarations:
+
+```ts
+import { remarkAdmonition } from "@heliannuuthus/unified/remark-admonition";
+import { remarkTabs } from "@heliannuuthus/unified/remark-tabs";
+import { readGlossary } from "@heliannuuthus/unified/glossary";
+```
+
+> When composing directive plugins into your own `unified` pipeline, register `remark-directive` before them and configure `containerDirective` / `textDirective` / `leafDirective` handlers on `remark-rehype`. `createMarkdownProcessor` handles both automatically.
+
+## Package Exports
+
+| Subpath | Export | Purpose |
 |---|---|---|
-| `@heliannuuthus/unified` | `createMarkdownProcessor` | 完整共享 `unified` 管线（已配置 `remark-directive` 与 directive `remark-rehype` handlers） |
-| `@heliannuuthus/unified/source` | `getMarkdownImports`、`inlineMarkdownImports`、`cleanMarkdownBody` | Markdown / MDX partial 导入与正文清理 |
-| `@heliannuuthus/unified/glossary` | `readGlossary`、`Term` | 读取 YAML / MDX 术语表 |
-| `@heliannuuthus/unified/remark-admonition` | `remarkAdmonition` | `:::note`、`:::tip` 等提示块 |
-| `@heliannuuthus/unified/remark-collapse` | `remarkCollapse` | `:::collapse` 折叠块 |
-| `@heliannuuthus/unified/remark-hint` | `remarkHint` | `:hint` 行内提示 |
-| `@heliannuuthus/unified/remark-terminology` | `remarkTerminology` | `:term` 术语查找与弹窗标记 |
-| `@heliannuuthus/unified/remark-tabs` | `remarkTabs` | `:::tabs` / `:::tab` |
-| `@heliannuuthus/unified/remark-steps` | `remarkSteps` | `:::steps` / `:::step` |
-| `@heliannuuthus/unified/remark-text` | `remarkText` | `:text` / `:::text` |
-| `@heliannuuthus/unified/remark-external-link` | `remarkExternalLink` | 外链属性和标记 |
-| `@heliannuuthus/unified/remark-mermaid` | `remarkMermaid` | Mermaid 图表（Node SSR + client fallback） |
-| `@heliannuuthus/unified/remark-markmap` | `remarkMarkmap` | Markmap 思维导图标记 |
-| `@heliannuuthus/unified/rehype-prose-classes` | `rehypeProseClasses` | 文章 Tailwind / HeroUI 样式类 |
+| `@heliannuuthus/unified` | `createMarkdownProcessor` | Complete shared `unified` compilation pipeline |
+| `@heliannuuthus/unified/source` | `getMarkdownImports`, `inlineMarkdownImports`, `cleanMarkdownBody` | Markdown/MDX partial import resolution and body cleanup |
+| `@heliannuuthus/unified/glossary` | `readGlossary`, `Term` | Parse YAML and MDX terminology definitions |
+| `@heliannuuthus/unified/remark-admonition` | `remarkAdmonition` | `:::note`, `:::tip`, `:::info`, `:::warning`, `:::caution`, `:::danger`, `:::nerd` callouts |
+| `@heliannuuthus/unified/remark-collapse` | `remarkCollapse` | `:::collapse{title="..."}` collapsible `<details>` blocks |
+| `@heliannuuthus/unified/remark-tabs` | `remarkTabs` | `::::tabs` / `:::tab{label="..."}` switchable tab panels |
+| `@heliannuuthus/unified/remark-steps` | `remarkSteps` | `::::steps` / `:::step{title="..."}` ordered step blocks |
+| `@heliannuuthus/unified/remark-hint` | `remarkHint` | `:hint[label]{title="..."}` inline tooltip hints |
+| `@heliannuuthus/unified/remark-terminology` | `remarkTerminology` | `:term[label]{slug=...}` terminology lookup and preview markers |
+| `@heliannuuthus/unified/remark-text` | `remarkText` | `:text[...]{type=danger strong=true}` and `:::text{align=center}` emphasis |
+| `@heliannuuthus/unified/remark-external-link` | `remarkExternalLink` | External link attributes (`target`, `rel`) and styling |
+| `@heliannuuthus/unified/remark-mermaid` | `remarkMermaid` | Server-side Mermaid SVG rendering with client island fallback |
+| `@heliannuuthus/unified/remark-markmap` | `remarkMarkmap` | ```` ```markmap ```` interactive mind-map islands |
+| `@heliannuuthus/unified/rehype-prose-classes` | `rehypeProseClasses` | Tailwind / prose utility classes for headings, tables, code, and media |
 
-使用 `:::` 或行内 directive 的独立管线需先注册 `remark-directive`，生成 HTML 时需配置 directive 节点的 `remark-rehype` handlers；直接用 `createMarkdownProcessor` 则已内置这两步。
+## Directive Syntax Examples
+
+```markdown
+:::tip[Heads up]
+Supports `note`, `tip`, `info`, `warning`, `caution`, `danger`, and `nerd`.
+:::
+
+:::collapse{title="Show details"}
+Collapsible body content.
+:::
+
+::::tabs
+:::tab{label="pnpm"}
+`pnpm add @heliannuuthus/unified`
+:::
+:::tab{label="npm"}
+`npm install @heliannuuthus/unified`
+:::
+::::
+
+Inline :hint[tooltip]{title="Shown on hover or click"} and :term[OAuth 2.0]{slug=oauth2}.
+```
+
+## Companion Obsidian Plugin
+
+Preview these directives live inside Obsidian using [`@heliannuuthus/obsidian`](https://www.npmjs.com/package/@heliannuuthus/obsidian):
+
+```bash
+npx @heliannuuthus/obsidian
+```
+
+## License
+
+[MIT](./LICENSE) © heliannuuthus
