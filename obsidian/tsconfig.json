@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@heliannuuthus/unified": ["../unified/index.ts"],
+      "@heliannuuthus/unified/source": ["../unified/source.ts"],
+      "@heliannuuthus/unified/glossary": ["../unified/glossary.ts"],
+      "@heliannuuthus/unified/*": ["../unified/*/index.ts"]
+    }
+  },
+  "include": ["*.ts"]
+}

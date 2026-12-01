@@ -1,6 +1,6 @@
 {
   "compilerOptions": {
-    "target": "ES2021",
+    "target": "ES2022",
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "types": ["node"],
     "module": "ESNext",
@@ -10,6 +10,5 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "noEmit": true
-  },
-  "include": ["*.ts", "remark-*/index.ts", "rehype-*/index.ts", "obsidian/*.ts"]
+  }
 }
