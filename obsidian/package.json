@@ -1,0 +1,39 @@
+{
+  "name": "@heliannuuthus/obsidian",
+  "version": "1.0.0",
+  "description": "Obsidian preview plugin (heliannuuthus-unified) and cross-platform Vault installer CLI",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/heliannuuthus/npm.git",
+    "directory": "obsidian"
+  },
+  "bin": {
+    "heliannuuthus-obsidian": "./bin/install.mjs"
+  },
+  "files": [
+    "dist/heliannuuthus-unified",
+    "bin",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "pnpm --filter @heliannuuthus/unified build && node build.mjs"
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.1"
+  },
+  "devDependencies": {
+    "@heliannuuthus/unified": "workspace:*",
+    "markmap-lib": "0.18.12",
+    "markmap-view": "0.18.12",
+    "obsidian": "1.14.4",
+    "rehype-stringify": "^10.0.1"
+  }
+}

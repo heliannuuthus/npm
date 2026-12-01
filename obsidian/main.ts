@@ -1,14 +1,23 @@
-import { FileView, Notice, Plugin, TFile, getFrontMatterInfo, normalizePath } from "obsidian";
-import { cleanMarkdownBody, getMarkdownImports, inlineMarkdownImports } from "../source";
-import { renderMarkdown, type MarkdownPreview } from "./render-markdown";
+import { FileView, Notice, Plugin, TFile, WorkspaceLeaf, getFrontMatterInfo, normalizePath } from "obsidian";
+import { cleanMarkdownBody, getMarkdownImports, inlineMarkdownImports } from "@heliannuuthus/unified/source";
+import { buildTermIndex, renderMarkdown, type MarkdownPreview, type TermEntry } from "./render-markdown";
 
-const VIEW_TYPE = "shared-blog-markdown";
+const VIEW_TYPE = "heliannuuthus-unified";
+
+interface PluginData {
+  terms?: TermEntry[];
+}
 
 class PreviewView extends FileView {
   private revision = 0;
   private dependencies = new Set<string>();
   private render?: MarkdownPreview;
+  private getTerms: () => ReadonlyMap<string, TermEntry>;
 
+  constructor(leaf: WorkspaceLeaf, getTerms: () => ReadonlyMap<string, TermEntry>) {
+    super(leaf);
+    this.getTerms = getTerms;
+  }
   getViewType() {
     return VIEW_TYPE;
   }
@@ -18,7 +27,7 @@ class PreviewView extends FileView {
   }
 
   getDisplayText() {
-    return this.file ? `${this.file.basename} · Blog Preview` : "Blog Preview";
+    return this.file ? `${this.file.basename} · Preview` : "Heliannuuthus Unified Preview";
   }
 
   async onOpen() {
@@ -46,7 +55,7 @@ class PreviewView extends FileView {
     try {
       const source = await this.readSource(file, new Set(), dependencies);
       if (revision !== this.revision) return;
-      const render = await renderMarkdown(this.app, file, cleanMarkdownBody(source));
+      const render = await renderMarkdown(this.app, file, cleanMarkdownBody(source), this.getTerms());
       if (revision !== this.revision) {
         render.component.unload();
         return;
@@ -111,21 +120,28 @@ class PreviewView extends FileView {
   }
 }
 
-export default class SharedBlogMarkdown extends Plugin {
-  onload() {
+export default class HeliannuuthusUnifiedPlugin extends Plugin {
+  private terms: Map<string, TermEntry> = new Map();
+
+  async onload() {
+    const data = (await this.loadData()) as PluginData | null;
+    if (Array.isArray(data?.terms)) {
+      this.terms = buildTermIndex(data.terms);
+    }
+
     const { workspace } = this.app;
-    this.registerView(VIEW_TYPE, (leaf) => new PreviewView(leaf));
+    this.registerView(VIEW_TYPE, (leaf) => new PreviewView(leaf, () => this.terms));
     this.registerExtensions(["mdx"], VIEW_TYPE);
     this.addCommand({
       id: "open-preview",
-      name: "Open blog preview",
+      name: "Open preview",
       checkCallback: (checking) => {
         const file = workspace.getActiveFile();
         if (!file || (file.extension !== "md" && file.extension !== "mdx")) return false;
         if (!checking) {
           const leaf = workspace.getLeavesOfType(VIEW_TYPE)[0] ?? workspace.getLeaf("split");
           void leaf.setViewState({ type: VIEW_TYPE, state: { file: file.path }, active: true })
-            .catch((error: unknown) => new Notice(`Unable to open blog preview. ${String(error)}`));
+            .catch((error: unknown) => new Notice(`Unable to open preview. ${String(error)}`));
         }
         return true;
       }

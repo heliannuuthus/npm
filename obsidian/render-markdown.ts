@@ -5,17 +5,24 @@ import {
   finishRenderMath, loadMathJax, loadPrism, renderMath, sanitizeHTMLToDom, setTooltip
 } from "obsidian";
 import rehypeStringify from "rehype-stringify";
-import { createMarkdownProcessor } from "../index";
-import type { Term } from "../glossary";
+import { createMarkdownProcessor } from "@heliannuuthus/unified";
+import type { Term } from "@heliannuuthus/unified/glossary";
 
-type TermEntry = Pick<Term, "slug" | "title" | "definition" | "aliases">;
+export type TermEntry = Pick<Term, "slug" | "title" | "definition" | "aliases">;
 declare const BLOG_TERMS: TermEntry[];
 
-const terms = new Map<string, TermEntry>();
-for (const term of BLOG_TERMS) {
-  terms.set(term.slug, term);
-  for (const alias of term.aliases ?? []) terms.set(alias.toLowerCase(), term);
+export function buildTermIndex(entries: readonly TermEntry[] = []): Map<string, TermEntry> {
+  const index = new Map<string, TermEntry>();
+  for (const term of entries) {
+    if (!term?.slug) continue;
+    index.set(term.slug, term);
+    index.set(term.slug.toLowerCase(), term);
+    for (const alias of term.aliases ?? []) index.set(alias.toLowerCase(), term);
+  }
+  return index;
 }
+
+const bundledTerms = buildTermIndex(typeof BLOG_TERMS !== "undefined" ? BLOG_TERMS : []);
 
 export interface MarkdownPreview {
   element: HTMLElement;
@@ -23,13 +30,24 @@ export interface MarkdownPreview {
   enhance: () => void;
 }
 
-export async function renderMarkdown(app: App, file: TFile, source: string): Promise<MarkdownPreview> {
+export async function renderMarkdown(
+  app: App,
+  file: TFile,
+  source: string,
+  extraTerms?: ReadonlyMap<string, TermEntry>
+): Promise<MarkdownPreview> {
+  const resolveTerm = (slug: string) =>
+    extraTerms?.get(slug) ??
+    extraTerms?.get(slug.toLowerCase()) ??
+    bundledTerms.get(slug) ??
+    bundledTerms.get(slug.toLowerCase());
+
   const html = await createMarkdownProcessor({
     source: file.path,
-    resolveTerm: (slug) => terms.get(slug) ?? terms.get(slug.toLowerCase())
+    resolveTerm
   }).use(rehypeStringify, { allowDangerousHtml: true }).process(source);
 
-  const element = createDiv({ cls: "markdown-rendered shared-blog-preview" });
+  const element = createDiv({ cls: "markdown-rendered heliannuuthus-unified-preview" });
   element.append(sanitizeHTMLToDom(String(html)));
   const component = new Component();
 
@@ -45,7 +63,7 @@ export async function renderMarkdown(app: App, file: TFile, source: string): Pro
     component,
     enhance() {
       void renderCodeAndMath(app, element, file.path, component).catch((error: unknown) => {
-        console.error("Shared Blog Markdown could not enhance code or math", error);
+        console.error("Heliannuuthus Unified could not enhance code or math", error);
       });
       for (const island of element.querySelectorAll<HTMLElement>('[data-island="Markmap"]')) {
         renderMarkmap(island, component);
@@ -57,7 +75,7 @@ export async function renderMarkdown(app: App, file: TFile, source: string): Pro
 function renderSwitchable(island: HTMLElement, tabs: boolean) {
   const panels = [...island.querySelectorAll<HTMLElement>(tabs ? ":scope > [data-tab]" : ":scope > [data-step]")];
   if (!panels.length) return;
-  const header = tabs ? island.createDiv({ cls: "shared-blog-tabs", prepend: true }) : null;
+  const header = tabs ? island.createDiv({ cls: "heliannuuthus-unified-tabs", prepend: true }) : null;
   const bodies: HTMLElement[] = [];
   const buttons = panels.map((panel, index) => {
     const title = tabs ? panel.dataset.tab || "Tab" : panel.dataset.step || `Step ${index + 1}`;
@@ -84,7 +102,7 @@ function renderInlineInfo(app: App, island: HTMLElement) {
   const { tip, slug, termTitle, definition } = island.dataset;
   const body = tip || definition;
   if (!body) return;
-  const button = createEl("button", { cls: "shared-blog-inline", attr: { type: "button" } });
+  const button = createEl("button", { cls: "heliannuuthus-unified-inline", attr: { type: "button" } });
   button.append(...island.childNodes);
   island.replaceWith(button);
   setTooltip(button, body);

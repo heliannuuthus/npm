@@ -1,9 +1,9 @@
 {
-  "id": "shared-blog-markdown",
-  "name": "Shared Blog Markdown",
+  "id": "heliannuuthus-unified",
+  "name": "Heliannuuthus Unified",
   "version": "1.0.0",
   "minAppVersion": "1.5.7",
-  "description": "Preview Markdown and Markdown partials using the blog's remark directives.",
+  "description": "Preview Markdown and MDX notes with @heliannuuthus/unified directives.",
   "author": "heliannuuthus",
   "isDesktopOnly": false
 }
