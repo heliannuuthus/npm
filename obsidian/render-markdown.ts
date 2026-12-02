@@ -7,9 +7,16 @@ import {
 import rehypeStringify from "rehype-stringify";
 import { createMarkdownProcessor } from "@heliannuuthus/unified";
 import type { Term } from "@heliannuuthus/unified/glossary";
+import type { InlineDirectiveMatch } from "./directive-scanner";
 
 export type TermEntry = Pick<Term, "slug" | "title" | "definition" | "aliases">;
 declare const BLOG_TERMS: TermEntry[];
+
+const TEXT_COLOR_MAP: Record<string, string> = {
+  danger: "text-danger",
+  warning: "text-warning",
+  success: "text-success",
+};
 
 export function buildTermIndex(entries: readonly TermEntry[] = []): Map<string, TermEntry> {
   const index = new Map<string, TermEntry>();
@@ -24,34 +31,47 @@ export function buildTermIndex(entries: readonly TermEntry[] = []): Map<string, 
 
 const bundledTerms = buildTermIndex(typeof BLOG_TERMS !== "undefined" ? BLOG_TERMS : []);
 
+export function resolveTermEntry(
+  slug: string,
+  extraTerms?: ReadonlyMap<string, TermEntry>
+): TermEntry | undefined {
+  if (!slug) return undefined;
+  const lower = slug.toLowerCase();
+  return (
+    extraTerms?.get(slug) ??
+    extraTerms?.get(lower) ??
+    bundledTerms.get(slug) ??
+    bundledTerms.get(lower)
+  );
+}
+
 export interface MarkdownPreview {
   element: HTMLElement;
   component: Component;
   enhance: () => void;
 }
 
-export async function renderMarkdown(
+async function renderUnified(
   app: App,
-  file: TFile,
+  sourcePath: string,
   source: string,
+  wrapperClass: string,
   extraTerms?: ReadonlyMap<string, TermEntry>
 ): Promise<MarkdownPreview> {
-  const resolveTerm = (slug: string) =>
-    extraTerms?.get(slug) ??
-    extraTerms?.get(slug.toLowerCase()) ??
-    bundledTerms.get(slug) ??
-    bundledTerms.get(slug.toLowerCase());
+  const resolveTerm = (slug: string) => resolveTermEntry(slug, extraTerms);
 
   const html = await createMarkdownProcessor({
-    source: file.path,
-    resolveTerm
-  }).use(rehypeStringify, { allowDangerousHtml: true }).process(source);
+    source: sourcePath,
+    resolveTerm,
+  })
+    .use(rehypeStringify, { allowDangerousHtml: true })
+    .process(source);
 
-  const element = createDiv({ cls: "markdown-rendered heliannuuthus-unified-preview" });
+  const element = createDiv({ cls: wrapperClass });
   element.append(sanitizeHTMLToDom(String(html)));
   const component = new Component();
 
-  resolveLinks(app, element, file.path);
+  resolveLinks(app, element, sourcePath);
   for (const island of element.querySelectorAll<HTMLElement>("[data-island]")) {
     const kind = island.dataset.island;
     if (kind === "Tabs" || kind === "Steps") renderSwitchable(island, kind === "Tabs");
@@ -62,14 +82,123 @@ export async function renderMarkdown(
     element,
     component,
     enhance() {
-      void renderCodeAndMath(app, element, file.path, component).catch((error: unknown) => {
+      void renderCodeAndMath(app, element, sourcePath, component).catch((error: unknown) => {
         console.error("Heliannuuthus Unified could not enhance code or math", error);
       });
       for (const island of element.querySelectorAll<HTMLElement>('[data-island="Markmap"]')) {
-        renderMarkmap(island, component);
+        const value = island.dataset.value;
+        if (value) renderMarkmapInto(island, value, component);
       }
+    },
+  };
+}
+
+export async function renderMarkdown(
+  app: App,
+  file: TFile,
+  source: string,
+  extraTerms?: ReadonlyMap<string, TermEntry>
+): Promise<MarkdownPreview> {
+  return renderUnified(
+    app,
+    file.path,
+    source,
+    "markdown-rendered heliannuuthus-unified heliannuuthus-unified-page",
+    extraTerms
+  );
+}
+
+export async function renderMarkdownFragment(
+  app: App,
+  sourcePath: string,
+  source: string,
+  extraTerms?: ReadonlyMap<string, TermEntry>
+): Promise<MarkdownPreview> {
+  return renderUnified(
+    app,
+    sourcePath,
+    source,
+    "heliannuuthus-unified heliannuuthus-unified-block",
+    extraTerms
+  );
+}
+
+export function createInlineDirectiveElement(
+  app: App,
+  match: Pick<InlineDirectiveMatch, "name" | "label" | "attrs">,
+  extraTerms?: ReadonlyMap<string, TermEntry>,
+  contentNodes?: Node[]
+): HTMLElement {
+  const { name, label, attrs } = match;
+  const appendContent = (target: HTMLElement) => {
+    if (contentNodes && contentNodes.length > 0) {
+      target.append(...contentNodes);
+    } else {
+      target.setText(label);
     }
   };
+
+  if (name === "text") {
+    const classes = ["heliannuuthus-unified-text"];
+    if (attrs.type && TEXT_COLOR_MAP[attrs.type]) classes.push(TEXT_COLOR_MAP[attrs.type]);
+    if (attrs.align === "center") classes.push("text-center");
+    const tag = attrs.strong ? "strong" : attrs.align ? "div" : "span";
+    const el = createEl(tag, { cls: classes.join(" ") });
+    appendContent(el);
+    return el;
+  }
+
+  if (name === "hint") {
+    const tip = attrs.id || attrs.title || attrs["#"] || "";
+    if (!tip) {
+      const span = createEl("span", { cls: "heliannuuthus-unified-inline heliannuuthus-unified-hint" });
+      appendContent(span);
+      return span;
+    }
+    const button = createEl("button", {
+      cls: "heliannuuthus-unified-inline heliannuuthus-unified-hint",
+      attr: { type: "button" },
+    });
+    appendContent(button);
+    attachInfoInteraction(app, button, button.textContent || "Hint", tip);
+    return button;
+  }
+
+  // :term
+  const slug = attrs.slug || attrs.id || attrs.class || "";
+  const term = resolveTermEntry(slug, extraTerms);
+  const definition = term?.definition || "";
+  if (definition) {
+    const button = createEl("button", {
+      cls: "heliannuuthus-unified-inline heliannuuthus-unified-term",
+      attr: { type: "button", "data-slug": slug },
+    });
+    appendContent(button);
+    attachInfoInteraction(app, button, term?.title || button.textContent || slug || "Term", definition);
+    return button;
+  }
+
+  const span = createEl("span", {
+    cls: "heliannuuthus-unified-inline heliannuuthus-unified-term",
+    attr: { "data-slug": slug },
+  });
+  appendContent(span);
+  if (term?.title || slug) {
+    setTooltip(span, term?.title || slug);
+  }
+  return span;
+}
+
+function attachInfoInteraction(app: App, button: HTMLElement, title: string, body: string) {
+  setTooltip(button, body);
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const modal = new Modal(app);
+    modal.setTitle(title);
+    modal.setContent(body);
+    modal.open();
+  });
 }
 
 function renderSwitchable(island: HTMLElement, tabs: boolean) {
@@ -83,10 +212,15 @@ function renderSwitchable(island: HTMLElement, tabs: boolean) {
       bodies.push(panel);
       return header.createEl("button", { text: title, attr: { type: "button" } });
     }
-    const body = panel.createDiv();
+    const body = panel.createDiv({ cls: "heliannuuthus-unified-step-body" });
     while (panel.firstChild !== body) body.append(panel.firstChild!);
     bodies.push(body);
-    return panel.createEl("button", { text: `${index + 1}. ${title}`, attr: { type: "button" }, prepend: true });
+    return panel.createEl("button", {
+      text: `${index + 1}. ${title}`,
+      cls: "heliannuuthus-unified-step-trigger",
+      attr: { type: "button" },
+      prepend: true,
+    });
   });
   const select = (active: number) => {
     buttons.forEach((button, index) => {
@@ -94,24 +228,32 @@ function renderSwitchable(island: HTMLElement, tabs: boolean) {
       bodies[index].hidden = index !== active;
     });
   };
-  buttons.forEach((button, index) => button.addEventListener("click", () => select(index)));
+  buttons.forEach((button, index) =>
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      select(index);
+    })
+  );
   select(0);
 }
 
 function renderInlineInfo(app: App, island: HTMLElement) {
-  const { tip, slug, termTitle, definition } = island.dataset;
+  const { island: kind, tip, slug, termTitle, definition } = island.dataset;
+  const variantClass = kind === "TermPreview" ? "heliannuuthus-unified-term" : "heliannuuthus-unified-hint";
   const body = tip || definition;
-  if (!body) return;
-  const button = createEl("button", { cls: "heliannuuthus-unified-inline", attr: { type: "button" } });
+  if (!body) {
+    island.addClass("heliannuuthus-unified-inline", variantClass);
+    if (termTitle || slug) setTooltip(island, termTitle || slug || "");
+    return;
+  }
+  const button = createEl("button", {
+    cls: `heliannuuthus-unified-inline ${variantClass}`,
+    attr: { type: "button" },
+  });
   button.append(...island.childNodes);
   island.replaceWith(button);
-  setTooltip(button, body);
-  button.addEventListener("click", () => {
-    const modal = new Modal(app);
-    modal.setTitle(termTitle || button.textContent || slug || "Details");
-    modal.setContent(body);
-    modal.open();
-  });
+  attachInfoInteraction(app, button, termTitle || button.textContent || slug || "Details", body);
 }
 
 function resolveLinks(app: App, element: HTMLElement, source: string) {
@@ -181,18 +323,22 @@ async function renderCodeAndMath(app: App, element: HTMLElement, source: string,
       if (!codeBlocks.length) return;
       const prism = await loadPrism();
       if (element.isConnected) codeBlocks.forEach((code) => prism.highlightElement(code));
-    })()
+    })(),
   ]);
 }
 
-function renderMarkmap(island: HTMLElement, component: Component) {
-  const source = island.dataset.value;
-  if (!source) return;
-  const observer = new ResizeObserver(() => {
-    if (!island.clientWidth) return;
+export function renderMarkmapInto(container: HTMLElement, source: string, component: Component) {
+  const trimmed = source.trim();
+  if (!trimmed) return;
+  container.addClass("heliannuuthus-unified-markmap");
+
+  let rendered = false;
+  const mount = () => {
+    if (rendered || !container.isConnected || !container.clientWidth) return;
+    rendered = true;
     observer.disconnect();
     try {
-      const { root } = new Transformer().transform(source);
+      const { root } = new Transformer().transform(trimmed);
       const sanitized = createDiv();
       const nodes = [root];
       for (const node of nodes) {
@@ -200,14 +346,17 @@ function renderMarkmap(island: HTMLElement, component: Component) {
         node.content = sanitized.innerHTML;
         nodes.push(...node.children);
       }
-      const svg = island.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
-      island.replaceChildren(svg);
+      const svg = container.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
+      container.replaceChildren(svg);
       const map = Markmap.create(svg, { autoFit: true }, root);
       component.register(() => map.destroy());
     } catch (error) {
-      island.setText(`Unable to render mind map. ${error instanceof Error ? error.message : String(error)}`);
+      container.setText(`Unable to render mind map. ${error instanceof Error ? error.message : String(error)}`);
     }
-  });
-  observer.observe(island);
+  };
+
+  const observer = new ResizeObserver(mount);
+  observer.observe(container);
   component.register(() => observer.disconnect());
+  requestAnimationFrame(mount);
 }

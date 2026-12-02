@@ -1,5 +1,7 @@
 import { FileView, Notice, Plugin, TFile, WorkspaceLeaf, getFrontMatterInfo, normalizePath } from "obsidian";
 import { cleanMarkdownBody, getMarkdownImports, inlineMarkdownImports } from "@heliannuuthus/unified/source";
+import { createLivePreviewExtension } from "./live-preview";
+import { createReadingViewPostProcessor, registerMarkmapCodeBlock } from "./reading-view";
 import { buildTermIndex, renderMarkdown, type MarkdownPreview, type TermEntry } from "./render-markdown";
 
 const VIEW_TYPE = "heliannuuthus-unified";
@@ -18,6 +20,7 @@ class PreviewView extends FileView {
     super(leaf);
     this.getTerms = getTerms;
   }
+
   getViewType() {
     return VIEW_TYPE;
   }
@@ -129,12 +132,26 @@ export default class HeliannuuthusUnifiedPlugin extends Plugin {
       this.terms = buildTermIndex(data.terms);
     }
 
+    const getTerms = () => this.terms;
+
+    // 1. Native Markdown integration (Live Preview + Reading View)
+    registerMarkmapCodeBlock(this);
+    this.registerMarkdownPostProcessor(createReadingViewPostProcessor(this.app, getTerms), -100);
+    this.registerEditorExtension(createLivePreviewExtension(this.app, getTerms));
+
+    // Open .mdx notes in Obsidian's native Markdown editor as well
+    try {
+      this.registerExtensions(["mdx"], "markdown");
+    } catch {
+      // Another plugin already registered .mdx
+    }
+
+    // 2. Optional full-document preview (e.g. for notes using MDX partial imports)
     const { workspace } = this.app;
-    this.registerView(VIEW_TYPE, (leaf) => new PreviewView(leaf, () => this.terms));
-    this.registerExtensions(["mdx"], VIEW_TYPE);
+    this.registerView(VIEW_TYPE, (leaf) => new PreviewView(leaf, getTerms));
     this.addCommand({
       id: "open-preview",
-      name: "Open preview",
+      name: "Open full preview",
       checkCallback: (checking) => {
         const file = workspace.getActiveFile();
         if (!file || (file.extension !== "md" && file.extension !== "mdx")) return false;

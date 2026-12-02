@@ -1,63 +1,173 @@
-.heliannuuthus-unified-preview {
+.heliannuuthus-unified-page {
   max-width: var(--file-line-width);
   margin-inline: auto;
   padding: var(--file-margins);
 }
 
-.heliannuuthus-unified-preview :is([data-admonition], details, [data-island="Tabs"], [data-island="Steps"]) {
-  margin-block: 1em;
-  padding: 0.75em 1em;
+.heliannuuthus-unified-block > :first-child {
+  margin-top: 0;
+}
+
+.heliannuuthus-unified-block > :last-child {
+  margin-bottom: 0;
+}
+
+.heliannuuthus-unified-consumed {
+  display: none !important;
+}
+
+/* Live Preview container wrapper + hover edit icon */
+.heliannuuthus-unified-live-block {
+  position: relative;
+  margin-block: 0.75em;
+}
+
+.heliannuuthus-unified-edit-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-s);
+  padding: 4px;
+}
+
+.heliannuuthus-unified-live-block:hover .heliannuuthus-unified-edit-btn,
+.heliannuuthus-unified-edit-btn:focus-visible {
+  opacity: 1;
+}
+
+/* Container cards (admonitions, collapse, tabs, steps) */
+.heliannuuthus-unified :is([data-admonition], details, [data-island="Tabs"], [data-island="Steps"]) {
+  margin-block: 0.85em;
+  padding: 0.8em 1em;
   border: 1px solid var(--background-modifier-border);
   border-radius: var(--radius-m);
   background: var(--background-secondary);
 }
 
-.heliannuuthus-unified-preview [data-admonition] {
-  border-inline-start: 3px solid var(--interactive-accent);
+.heliannuuthus-unified [data-admonition] {
+  --hu-accent: var(--interactive-accent);
+  border-inline-start: 3px solid var(--hu-accent);
 }
 
-.heliannuuthus-unified-preview [data-admonition] > div:first-child {
+.heliannuuthus-unified [data-admonition="note"] { --hu-accent: var(--color-blue, #3b82f6); }
+.heliannuuthus-unified [data-admonition="tip"] { --hu-accent: var(--color-green, #10b981); }
+.heliannuuthus-unified [data-admonition="info"] { --hu-accent: var(--color-cyan, #0ea5e9); }
+.heliannuuthus-unified [data-admonition="warning"] { --hu-accent: var(--color-yellow, #f59e0b); }
+.heliannuuthus-unified [data-admonition="caution"] { --hu-accent: var(--color-orange, #f97316); }
+.heliannuuthus-unified [data-admonition="danger"] { --hu-accent: var(--color-red, #ef4444); }
+.heliannuuthus-unified [data-admonition="nerd"] { --hu-accent: var(--color-purple, #8b5cf6); }
+
+.heliannuuthus-unified [data-admonition] > div:first-child {
   display: flex;
   align-items: center;
   gap: 0.5em;
+  margin-bottom: 0.45em;
   font-weight: var(--font-semibold);
+  color: var(--hu-accent);
 }
 
-.heliannuuthus-unified-preview :is([data-admonition="danger"], .text-danger) { color: var(--text-error); }
-.heliannuuthus-unified-preview .text-warning { color: var(--color-orange); }
-.heliannuuthus-unified-preview .text-success { color: var(--color-green); }
-.heliannuuthus-unified-preview .text-center { text-align: center; }
+.heliannuuthus-unified [data-admonition] > div:last-child > :first-child {
+  margin-top: 0;
+}
 
-.heliannuuthus-unified-preview summary { cursor: pointer; }
-.heliannuuthus-unified-preview [hidden] { display: none; }
+.heliannuuthus-unified [data-admonition] > div:last-child > :last-child {
+  margin-bottom: 0;
+}
 
+/* Text emphasis (works both inside container blocks and natively inline) */
+.heliannuuthus-unified .text-danger,
+.heliannuuthus-unified-text.text-danger {
+  color: var(--text-error);
+}
+
+.heliannuuthus-unified .text-warning,
+.heliannuuthus-unified-text.text-warning {
+  color: var(--color-orange);
+}
+
+.heliannuuthus-unified .text-success,
+.heliannuuthus-unified-text.text-success {
+  color: var(--color-green);
+}
+
+.heliannuuthus-unified .text-center,
+.heliannuuthus-unified-text.text-center {
+  display: block;
+  text-align: center;
+  width: 100%;
+}
+
+/* Collapse */
+.heliannuuthus-unified summary {
+  cursor: pointer;
+  font-weight: var(--font-medium);
+  user-select: none;
+}
+
+.heliannuuthus-unified [hidden] {
+  display: none;
+}
+
+/* Tabs & Steps */
 .heliannuuthus-unified-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
+  gap: 0.45em;
   margin-bottom: 0.75em;
 }
 
-.heliannuuthus-unified-preview button[aria-pressed="true"] {
+.heliannuuthus-unified button[aria-pressed="true"] {
   color: var(--text-on-accent);
   background-color: var(--interactive-accent);
 }
 
-.heliannuuthus-unified-preview [data-step] + [data-step] { margin-top: 0.75em; }
+.heliannuuthus-unified [data-step] + [data-step] {
+  margin-top: 0.65em;
+}
 
-.heliannuuthus-unified-preview button.heliannuuthus-unified-inline {
+.heliannuuthus-unified-step-trigger {
+  margin-bottom: 0.4em;
+}
+
+/* Inline directives (:hint & :term) — works inside container blocks AND natively in Markdown */
+button.heliannuuthus-unified-inline,
+span.heliannuuthus-unified-inline {
   display: inline;
   height: auto;
   padding: 0;
+  margin: 0;
+  border: 0;
   border-radius: 0;
-  border-bottom: 1px dotted currentColor;
-  color: var(--text-accent);
   background: transparent;
   box-shadow: none;
   font: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
 }
 
-.heliannuuthus-unified-preview [data-island="Markmap"] svg {
+button.heliannuuthus-unified-inline {
+  cursor: pointer;
+}
+
+.heliannuuthus-unified-hint {
+  color: var(--color-cyan, var(--text-accent));
+  border-bottom: 1px dashed currentColor;
+  cursor: help;
+}
+
+.heliannuuthus-unified-term {
+  color: var(--color-green, var(--text-accent));
+  border-bottom: 1px dotted currentColor;
+}
+
+/* Markmap (both native code block and inside container directives) */
+.heliannuuthus-unified-markmap svg,
+.heliannuuthus-unified [data-island="Markmap"] svg {
   display: block;
   width: 100%;
   height: 340px;

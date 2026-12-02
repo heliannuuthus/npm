@@ -24,6 +24,12 @@ importers:
         specifier: ^4.1.1
         version: 4.3.2
     devDependencies:
+      '@codemirror/state':
+        specifier: 6.7.6
+        version: 6.7.6
+      '@codemirror/view':
+        specifier: 6.43.13
+        version: 6.43.13
       '@heliannuuthus/unified':
         specifier: workspace:*
         version: link:../unified
