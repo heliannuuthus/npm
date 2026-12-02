@@ -3,7 +3,7 @@
   "name": "Heliannuuthus Unified",
   "version": "1.0.0",
   "minAppVersion": "1.5.7",
-  "description": "Preview Markdown and MDX notes with @heliannuuthus/unified directives.",
+  "description": "Native Live Preview & Reading View rendering for @heliannuuthus/unified Markdown directives and Markmap.",
   "author": "heliannuuthus",
   "isDesktopOnly": false
 }
