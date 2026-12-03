@@ -17,7 +17,7 @@ export const remarkTabs = () => {
 
   const renderTab = (node: any) => {
     const attrs = node.attributes || {};
-    const label = attrs.label || attrs.value || "Tab";
+    const label = attrs.label || attrs.title || attrs.value || "Tab";
 
     node.children = node.children.map((child: any) => {
       if (child.type === "containerDirective") {

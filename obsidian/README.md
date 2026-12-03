@@ -11,7 +11,7 @@ An [Obsidian](https://obsidian.md) plugin (**Heliannuuthus Unified**, ID: `helia
 - **Native Live Preview & Reading View**: renders `@heliannuuthus/unified` container blocks (`:::note`, `:::tip`, `:::info`, `:::warning`, `:::caution`, `:::danger`, `:::nerd`, `:::collapse`, `::::tabs`, `::::steps`, `:::text`) directly inside regular Obsidian `.md` / `.mdx` notes — move the cursor out to render, click or move the cursor in to edit the source.
 - **Native inline directives**: renders `:hint[label]{title="..."}`, `:term[label]{slug=...}`, and `:text[label]{type=danger strong=true}` inline inside native paragraphs, lists, tables, and headings while preserving Obsidian's own formatting and wikilinks.
 - **Native Markmap code blocks**: renders ```` ```markmap ```` blocks natively in both Live Preview and Reading View.
-- **Optional full preview**: keeps an optional **`Heliannuuthus Unified: Open full preview`** command for notes that use MDX partial imports (`import Part from "./_partials/part.mdx"` + `<Part />`).
+- **External code imports & MDX partials**: resolves ```` ```lang file=path/to/Code.ext#L10-L25 ```` code blocks inside directive previews and expands MDX partial imports (`import Part from "./_partials/part.mdx"` + `<Part />`) in **`Heliannuuthus Unified: Open full preview`** with automatic vault file watching.
 
 ## Quick Install
 

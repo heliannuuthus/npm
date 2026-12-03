@@ -46,10 +46,6 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./source": {
-      "types": "./dist/source.d.ts",
-      "import": "./dist/source.js"
-    },
     "./glossary": {
       "types": "./dist/glossary.d.ts",
       "import": "./dist/glossary.js"

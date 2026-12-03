@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js >= 24](https://img.shields.io/badge/node-%3E%3D24-brightgreen.svg)](https://nodejs.org)
 
-A shared [`unified`](https://unifiedjs.com/) (`remark` / `rehype`) Markdown compiler, custom directive plugin suite, partial import preprocessor, and glossary loader — designed so the exact same `.md` / `.mdx` source renders identically in web apps (Next.js) and [Obsidian](https://www.npmjs.com/package/@heliannuuthus/obsidian).
+A shared [`unified`](https://unifiedjs.com/) (`remark` / `rehype`) Markdown compiler, custom directive plugin suite, AST-level MDX partial & external code-file import plugins, and glossary loader — designed so the exact same `.md` / `.mdx` source renders identically in web apps (Next.js) and [Obsidian](https://www.npmjs.com/package/@heliannuuthus/obsidian).
 
 ## Installation
 
@@ -16,24 +16,33 @@ pnpm add @heliannuuthus/unified
 
 ### Shared Processor
 
-`createMarkdownProcessor` wires up `remark-parse`, `remark-gfm`, `remark-math`, `remark-directive`, all built-in directive plugins, `remark-rehype` (including directive handlers), and `rehype-slug`:
+`createMarkdownProcessor` wires up `remark-parse`, `remark-gfm`, `remark-math`, `remark-directive`, `remark-mdx-imports`, `remark-code-import`, all built-in directive plugins, `remark-rehype` (including directive handlers), `rehype-slug`, and heading TOC collection (`vfile.data.toc`):
 
 ```ts
+import fs from "node:fs";
+import path from "node:path";
 import { createMarkdownProcessor } from "@heliannuuthus/unified";
 import { rehypeProseClasses } from "@heliannuuthus/unified/rehype-prose-classes";
 import { remarkMermaid } from "@heliannuuthus/unified/remark-mermaid";
 import rehypeStringify from "rehype-stringify";
 
-const html = String(
-  await createMarkdownProcessor({
-    source: "posts/example.mdx",
-    resolveTerm: (slug) => terms.get(slug),
-    mermaid: remarkMermaid,
-  })
-    .use(rehypeProseClasses)
-    .use(rehypeStringify, { allowDangerousHtml: true })
-    .process(markdown)
-);
+const vfile = await createMarkdownProcessor({
+  source: "posts/example.mdx",
+  resolveFile: (specifier, fromSource) => {
+    const base = fromSource ? path.dirname(fromSource) : process.cwd();
+    const full = path.resolve(base, specifier);
+    if (!fs.existsSync(full)) return undefined;
+    return { path: full, content: fs.readFileSync(full, "utf8") };
+  },
+  resolveTerm: (slug) => terms.get(slug),
+  mermaid: remarkMermaid,
+})
+  .use(rehypeProseClasses)
+  .use(rehypeStringify, { allowDangerousHtml: true })
+  .process(markdown);
+
+const html = String(vfile);
+const toc = vfile.data.toc;
 ```
 
 ### Individual Plugins
@@ -52,9 +61,10 @@ import { readGlossary } from "@heliannuuthus/unified/glossary";
 
 | Subpath | Export | Purpose |
 |---|---|---|
-| `@heliannuuthus/unified` | `createMarkdownProcessor` | Complete shared `unified` compilation pipeline |
-| `@heliannuuthus/unified/source` | `getMarkdownImports`, `inlineMarkdownImports`, `cleanMarkdownBody` | Markdown/MDX partial import resolution and body cleanup |
+| `@heliannuuthus/unified` | `createMarkdownProcessor`, `TocItem`, `ResolveFile`, `ResolvedFile` | Complete shared `unified` compilation pipeline |
 | `@heliannuuthus/unified/glossary` | `readGlossary`, `Term` | Parse YAML and MDX terminology definitions |
+| `@heliannuuthus/unified/remark-mdx-imports` | `remarkMdxImports`, `stripFrontmatter` | AST-level `import X from "...mdx"` + `<X />` partial expansion and `<!-- truncate -->` cleanup |
+| `@heliannuuthus/unified/remark-code-import` | `remarkCodeImport` | AST-level ```` ```lang file=... ```` external source loading with `#Lstart-Lend` line slicing |
 | `@heliannuuthus/unified/remark-admonition` | `remarkAdmonition` | `:::note`, `:::tip`, `:::info`, `:::warning`, `:::caution`, `:::danger`, `:::nerd` callouts |
 | `@heliannuuthus/unified/remark-collapse` | `remarkCollapse` | `:::collapse{title="..."}` collapsible `<details>` blocks |
 | `@heliannuuthus/unified/remark-tabs` | `remarkTabs` | `::::tabs` / `:::tab{label="..."}` switchable tab panels |

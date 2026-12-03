@@ -1,5 +1,4 @@
-import { FileView, Notice, Plugin, TFile, WorkspaceLeaf, getFrontMatterInfo, normalizePath } from "obsidian";
-import { cleanMarkdownBody, getMarkdownImports, inlineMarkdownImports } from "@heliannuuthus/unified/source";
+import { FileView, Notice, Plugin, TFile, WorkspaceLeaf, getFrontMatterInfo } from "obsidian";
 import { createLivePreviewExtension } from "./live-preview";
 import { createReadingViewPostProcessor, registerMarkmapCodeBlock } from "./reading-view";
 import { buildTermIndex, renderMarkdown, type MarkdownPreview, type TermEntry } from "./render-markdown";
@@ -56,9 +55,16 @@ class PreviewView extends FileView {
     const revision = ++this.revision;
     const dependencies = new Set<string>();
     try {
-      const source = await this.readSource(file, new Set(), dependencies);
+      const raw = await this.app.vault.cachedRead(file);
+      const source = raw.slice(getFrontMatterInfo(raw).contentStart);
       if (revision !== this.revision) return;
-      const render = await renderMarkdown(this.app, file, cleanMarkdownBody(source), this.getTerms());
+      const render = await renderMarkdown(
+        this.app,
+        file,
+        source,
+        this.getTerms(),
+        (dep) => dependencies.add(dep)
+      );
       if (revision !== this.revision) {
         render.component.unload();
         return;
@@ -95,31 +101,6 @@ class PreviewView extends FileView {
       this.render = undefined;
     }
     this.contentEl.empty();
-  }
-
-  private async readSource(file: TFile, ancestors: Set<TFile>, dependencies: Set<string>): Promise<string> {
-    if (ancestors.has(file)) throw new Error(`Circular Markdown import at ${file.path}`);
-    ancestors.add(file);
-    const raw = await this.app.vault.cachedRead(file);
-    const content = raw.slice(getFrontMatterInfo(raw).contentStart);
-    const imports = new Map<string, string>();
-    for (const [, name, relative] of getMarkdownImports(content)) {
-      const parts = relative.startsWith("/") ? [] : (file.parent?.path ?? "").split("/").filter(Boolean);
-      for (const part of relative.split("/")) {
-        if (!part || part === ".") continue;
-        if (part !== "..") {
-          parts.push(part);
-        } else if (!parts.pop()) {
-          throw new Error(`Markdown import leaves the vault: ${relative}`);
-        }
-      }
-      const path = normalizePath(parts.join("/"));
-      dependencies.add(path);
-      const partial = this.app.vault.getFileByPath(path);
-      if (partial) imports.set(name, await this.readSource(partial, ancestors, dependencies));
-    }
-    ancestors.delete(file);
-    return inlineMarkdownImports(content, imports);
   }
 }
 
