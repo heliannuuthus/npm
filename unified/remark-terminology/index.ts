@@ -7,12 +7,12 @@ const extractText = (node: any): string => {
   return "";
 };
 
-type Options = {
+export interface RemarkTerminologyOptions {
   source?: string;
   resolveTerm: (slug: string) => Pick<Term, "title" | "definition"> | undefined;
-};
+}
 
-export const remarkTerminology = ({ source, resolveTerm }: Options) =>
+export const remarkTerminology = ({ source, resolveTerm }: RemarkTerminologyOptions) =>
   (tree: any, file: any) => {
     visit(tree, (node: any) => {
       if (node.type !== "textDirective" || node.name !== "term") return;
@@ -21,10 +21,16 @@ export const remarkTerminology = ({ source, resolveTerm }: Options) =>
 
       const term = resolveTerm(slug);
 
+      if (slug && file?.data) {
+        const list: string[] = Array.isArray(file.data.terms) ? file.data.terms : [];
+        if (!list.includes(slug)) list.push(slug);
+        file.data.terms = list;
+      }
+
       if (!term) {
         const pos = node.position?.start;
         const loc = pos ? `:${pos.line}:${pos.column}` : "";
-        const src = source || file?.path || file?.history?.[0] || "";
+        const src = node.data?.source || source || file?.path || file?.history?.[0] || "";
         const label = extractText(node);
         console.warn(
           `\x1b[33m⚠ [term]\x1b[0m slug \x1b[1m"${slug}"\x1b[0m not found in terminologies` +

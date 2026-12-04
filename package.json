@@ -10,6 +10,7 @@
     "lint": "pnpm typecheck",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
+    "test": "pnpm -r --if-present test",
     "build:unified": "pnpm --filter @heliannuuthus/unified build",
     "build:obsidian": "pnpm --filter @heliannuuthus/obsidian build"
   },

@@ -2,10 +2,23 @@ import { Transformer } from "markmap-lib";
 import { Markmap } from "markmap-view";
 import {
   type App, type TFile, Component, MarkdownRenderer, Modal,
-  finishRenderMath, loadMathJax, loadPrism, renderMath, sanitizeHTMLToDom, setTooltip
+  finishRenderMath, loadMathJax, loadPrism, normalizePath, renderMath, sanitizeHTMLToDom, setTooltip
 } from "obsidian";
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import remarkDirective from "remark-directive";
+import remarkRehype from "remark-rehype";
+import rehypeSlug from "rehype-slug";
 import rehypeStringify from "rehype-stringify";
-import { createMarkdownProcessor } from "@heliannuuthus/unified";
+import {
+  directiveHandlers,
+  remarkCodeImport,
+  remarkDirectives,
+  remarkMdxImports,
+  type ResolveFile,
+} from "@heliannuuthus/unified";
 import type { Term } from "@heliannuuthus/unified/glossary";
 import type { InlineDirectiveMatch } from "./directive-scanner";
 
@@ -51,19 +64,71 @@ export interface MarkdownPreview {
   enhance: () => void;
 }
 
+function resolveVaultPath(specifier: string, fromSource?: string): string | null {
+  const clean = specifier.split(/[?#]/, 1)[0];
+  if (!clean) return null;
+  const baseDir = fromSource ? fromSource.split("/").slice(0, -1) : [];
+  const parts = clean.startsWith("/") ? [] : baseDir.filter(Boolean);
+
+  for (const part of clean.split("/")) {
+    if (!part || part === ".") continue;
+    if (part === "..") {
+      if (!parts.pop()) return null;
+    } else {
+      parts.push(part);
+    }
+  }
+
+  return parts.length > 0 ? normalizePath(parts.join("/")) : null;
+}
+
+export function createVaultFileResolver(
+  app: App,
+  onDependency?: (vaultPath: string) => void
+): ResolveFile {
+  return async (specifier, fromSource) => {
+    const vaultPath = resolveVaultPath(specifier, fromSource);
+    if (!vaultPath) return undefined;
+    onDependency?.(vaultPath);
+    const target = app.vault.getFileByPath(vaultPath);
+    if (!target) return undefined;
+    const content = await app.vault.cachedRead(target);
+    return { path: target.path, content };
+  };
+}
+
 async function renderUnified(
   app: App,
   sourcePath: string,
   source: string,
   wrapperClass: string,
-  extraTerms?: ReadonlyMap<string, TermEntry>
+  extraTerms?: ReadonlyMap<string, TermEntry>,
+  onDependency?: (vaultPath: string) => void,
+  stripTruncate = true
 ): Promise<MarkdownPreview> {
   const resolveTerm = (slug: string) => resolveTermEntry(slug, extraTerms);
+  const resolveFile = createVaultFileResolver(app, onDependency);
 
-  const html = await createMarkdownProcessor({
-    source: sourcePath,
-    resolveTerm,
-  })
+  const html = await unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkMath)
+    .use(remarkDirective)
+    .use(remarkMdxImports, {
+      source: sourcePath,
+      resolveFile,
+      stripTruncate,
+    })
+    .use(remarkCodeImport, {
+      source: sourcePath,
+      resolveFile,
+    })
+    .use(remarkDirectives({ source: sourcePath, resolveTerm }))
+    .use(remarkRehype, {
+      allowDangerousHtml: true,
+      handlers: directiveHandlers,
+    })
+    .use(rehypeSlug)
     .use(rehypeStringify, { allowDangerousHtml: true })
     .process(source);
 
@@ -97,14 +162,17 @@ export async function renderMarkdown(
   app: App,
   file: TFile,
   source: string,
-  extraTerms?: ReadonlyMap<string, TermEntry>
+  extraTerms?: ReadonlyMap<string, TermEntry>,
+  onDependency?: (vaultPath: string) => void
 ): Promise<MarkdownPreview> {
   return renderUnified(
     app,
     file.path,
     source,
     "markdown-rendered heliannuuthus-unified heliannuuthus-unified-page",
-    extraTerms
+    extraTerms,
+    onDependency,
+    true
   );
 }
 
@@ -119,7 +187,9 @@ export async function renderMarkdownFragment(
     sourcePath,
     source,
     "heliannuuthus-unified heliannuuthus-unified-block",
-    extraTerms
+    extraTerms,
+    undefined,
+    false
   );
 }
 

@@ -1,67 +1,124 @@
 import type { Element, Properties } from "hast";
-import { unified, type Plugin } from "unified";
-import remarkParse from "remark-parse";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkDirective from "remark-directive";
-import remarkRehype from "remark-rehype";
-import rehypeSlug from "rehype-slug";
+import { rehypeProseClasses } from "./rehype-prose-classes";
+import { rehypeToc, type RehypeTocOptions, type TocItem } from "./rehype-toc";
 import { remarkAdmonition } from "./remark-admonition";
+import { remarkCodeImport, type RemarkCodeImportOptions } from "./remark-code-import";
 import { remarkCollapse } from "./remark-collapse";
-import { remarkHint } from "./remark-hint";
-import { remarkTerminology } from "./remark-terminology";
-import { remarkTabs } from "./remark-tabs";
-import { remarkMarkmap } from "./remark-markmap";
 import { remarkExternalLink } from "./remark-external-link";
-import { remarkText } from "./remark-text";
+import { remarkHint } from "./remark-hint";
+import { remarkMarkmap } from "./remark-markmap";
+import {
+  remarkMdxImports,
+  stripFrontmatter,
+  type MarkdownParserHost,
+  type RemarkMdxImportsOptions,
+  type ResolveFile,
+  type ResolvedFile,
+} from "./remark-mdx-imports";
 import { remarkSteps } from "./remark-steps";
+import { remarkTabs } from "./remark-tabs";
+import { remarkTerminology, type RemarkTerminologyOptions } from "./remark-terminology";
+import { remarkText } from "./remark-text";
 
-type MarkdownOptions = Parameters<typeof remarkTerminology>[0] & {
-  mermaid?: Plugin;
+export {
+  rehypeProseClasses,
+  rehypeToc,
+  remarkAdmonition,
+  remarkCodeImport,
+  remarkCollapse,
+  remarkExternalLink,
+  remarkHint,
+  remarkMarkmap,
+  remarkMdxImports,
+  remarkSteps,
+  remarkTabs,
+  remarkTerminology,
+  remarkText,
+  stripFrontmatter,
 };
 
-interface DirectiveNode {
+export type {
+  MarkdownParserHost,
+  RehypeTocOptions,
+  RemarkCodeImportOptions,
+  RemarkMdxImportsOptions,
+  RemarkTerminologyOptions,
+  ResolveFile,
+  ResolvedFile,
+  TocItem,
+};
+
+export interface DirectiveNode {
   type: string;
   data?: { hName?: string; hProperties?: Properties };
   children?: DirectiveNode[];
 }
 
-function directiveHandler(state: { all: (node: DirectiveNode) => Element[] }, node: DirectiveNode): Element {
+export function directiveHandler(
+  state: { all: (node: DirectiveNode) => Element[] },
+  node: DirectiveNode
+): Element {
   return {
     type: "element",
     tagName: node.data?.hName || (node.type === "textDirective" ? "span" : "div"),
     properties: node.data?.hProperties ?? {},
-    children: state.all(node)
+    children: state.all(node),
   };
 }
 
-export function createMarkdownProcessor({ mermaid, ...terms }: MarkdownOptions) {
-  const processor = unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkMath)
-    .use(remarkDirective)
-    .use(remarkAdmonition)
-    .use(remarkCollapse)
-    .use(remarkHint)
-    .use(remarkTerminology, terms)
-    .use(remarkTabs);
+/**
+ * `remark-rehype` handlers for `remark-directive` nodes transformed by these plugins.
+ */
+export const directiveHandlers: Record<
+  "containerDirective" | "textDirective" | "leafDirective",
+  any
+> = {
+  containerDirective: directiveHandler,
+  textDirective: directiveHandler,
+  leafDirective: directiveHandler,
+};
 
-  if (mermaid) processor.use(mermaid);
+export interface RemarkDirectivesOptions {
+  source?: string;
+  resolveTerm?: RemarkTerminologyOptions["resolveTerm"];
+  mermaid?: (...args: any[]) => any;
+}
 
-  return processor
-    .use(remarkMarkmap)
-    .use(remarkExternalLink)
-    .use(remarkText)
-    .use(remarkSteps)
-    // @ts-expect-error directive handlers use custom node types not in mdast spec
-    .use(remarkRehype, {
-      allowDangerousHtml: true,
-      handlers: {
-        containerDirective: directiveHandler,
-        textDirective: directiveHandler,
-        leafDirective: directiveHandler
-      }
-    })
-    .use(rehypeSlug);
+export interface UnifiedPreset {
+  plugins: Array<any>;
+}
+
+/**
+ * Standard unified preset bundling the custom remark directive and diagram plugins.
+ * Register `remark-parse` and `remark-directive` in your own `unified()` pipeline first.
+ */
+export function remarkDirectives({
+  source,
+  resolveTerm,
+  mermaid,
+}: RemarkDirectivesOptions = {}): UnifiedPreset {
+  const plugins: Array<any> = [
+    remarkAdmonition,
+    remarkCollapse,
+    remarkHint,
+  ];
+
+  if (resolveTerm) {
+    plugins.push([remarkTerminology, { source, resolveTerm }]);
+  }
+
+  plugins.push(remarkTabs);
+
+  if (mermaid) {
+    plugins.push(mermaid);
+  }
+
+  plugins.push(
+    remarkMarkmap,
+    remarkExternalLink,
+    remarkText,
+    remarkSteps
+  );
+
+  return { plugins };
 }

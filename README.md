@@ -9,7 +9,7 @@ A flat pnpm workspace monorepo hosting publishable `@heliannuuthus/*` TypeScript
 
 | Directory | Package | Version | Description |
 |---|---|---|---|
-| [`unified/`](unified/) | [`@heliannuuthus/unified`](unified/README.md) | [![npm](https://img.shields.io/npm/v/@heliannuuthus/unified.svg)](https://www.npmjs.com/package/@heliannuuthus/unified) | Shared `unified` (`remark` / `rehype`) Markdown compiler, custom directive plugins, partial loader, and glossary utilities |
+| [`unified/`](unified/) | [`@heliannuuthus/unified`](unified/README.md) | [![npm](https://img.shields.io/npm/v/@heliannuuthus/unified.svg)](https://www.npmjs.com/package/@heliannuuthus/unified) | Standalone `unified` (`remark` / `rehype`) plugins for MDX/code imports, directives, TOC, prose classes, and glossary utilities |
 | [`obsidian/`](obsidian/) | [`@heliannuuthus/obsidian`](obsidian/README.md) | [![npm](https://img.shields.io/npm/v/@heliannuuthus/obsidian.svg)](https://www.npmjs.com/package/@heliannuuthus/obsidian) | Obsidian preview plugin (`heliannuuthus-unified`) and cross-platform Vault installer CLI |
 
 ## Development
@@ -20,6 +20,7 @@ Requires Node.js 24+ and pnpm:
 pnpm install
 pnpm lint
 pnpm build
+pnpm test
 ```
 
 Build an individual package:

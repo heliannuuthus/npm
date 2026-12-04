@@ -15,7 +15,7 @@ const pluginEntries = entries
 
 await build({
   absWorkingDir: pkgDir,
-  entryPoints: ["index.ts", "source.ts", "glossary.ts", ...pluginEntries],
+  entryPoints: ["index.ts", "glossary.ts", ...pluginEntries],
   outdir: "dist",
   outbase: ".",
   bundle: true,
