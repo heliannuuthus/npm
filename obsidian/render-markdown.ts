@@ -4,8 +4,21 @@ import {
   type App, type TFile, Component, MarkdownRenderer, Modal,
   finishRenderMath, loadMathJax, loadPrism, normalizePath, renderMath, sanitizeHTMLToDom, setTooltip
 } from "obsidian";
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import remarkDirective from "remark-directive";
+import remarkRehype from "remark-rehype";
+import rehypeSlug from "rehype-slug";
 import rehypeStringify from "rehype-stringify";
-import { createMarkdownProcessor, type ResolveFile } from "@heliannuuthus/unified";
+import {
+  directiveHandlers,
+  remarkCodeImport,
+  remarkDirectives,
+  remarkMdxImports,
+  type ResolveFile,
+} from "@heliannuuthus/unified";
 import type { Term } from "@heliannuuthus/unified/glossary";
 import type { InlineDirectiveMatch } from "./directive-scanner";
 
@@ -96,12 +109,26 @@ async function renderUnified(
   const resolveTerm = (slug: string) => resolveTermEntry(slug, extraTerms);
   const resolveFile = createVaultFileResolver(app, onDependency);
 
-  const html = await createMarkdownProcessor({
-    source: sourcePath,
-    resolveFile,
-    resolveTerm,
-    stripTruncate,
-  })
+  const html = await unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkMath)
+    .use(remarkDirective)
+    .use(remarkMdxImports, {
+      source: sourcePath,
+      resolveFile,
+      stripTruncate,
+    })
+    .use(remarkCodeImport, {
+      source: sourcePath,
+      resolveFile,
+    })
+    .use(remarkDirectives({ source: sourcePath, resolveTerm }))
+    .use(remarkRehype, {
+      allowDangerousHtml: true,
+      handlers: directiveHandlers,
+    })
+    .use(rehypeSlug)
     .use(rehypeStringify, { allowDangerousHtml: true })
     .process(source);
 

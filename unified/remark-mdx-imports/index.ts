@@ -1,9 +1,8 @@
-import { unified, type Processor } from "unified";
-import remarkDirective from "remark-directive";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import remarkParse from "remark-parse";
 import { visit } from "../directive-utils";
+
+export interface MarkdownParserHost {
+  parse: (document: string) => any;
+}
 
 export interface ResolvedFile {
   path: string;
@@ -54,7 +53,7 @@ function runSequential<T>(
 
 const FRONTMATTER_RE = /^---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
 const YAML_LINE_RE = /^(?:[ \t]*#.*|[ \t]+.*|-\s.*|[A-Za-z0-9_."'-]+\s*:.*)$/;
-const TRUNCATE_COMMENT_RE = /^<!--\s*truncate\s*-->$/i;
+const TRUNCATE_COMMENT_RE = /<!--\s*truncate\s*-->/i;
 const ESM_IMPORT_STMT_RE =
   /^[ \t]*import\s+(?:type\s+)?(?:([\w*{},\s$]+?)\s+from\s+)?["']([^"'\r\n]+)["'][ \t]*;?[ \t]*(?:\r?\n|$)/;
 const MD_EXT_RE = /\.mdx?(?:[?#].*)?$/i;
@@ -120,13 +119,6 @@ function getRawNodeText(node: any, rawDoc: string): string {
   return "";
 }
 
-function createFallbackParser() {
-  return unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkMath)
-    .use(remarkDirective);
-}
 
 function trimInlineEdges(nodes: any[]): any[] {
   const list = [...nodes];
@@ -156,18 +148,18 @@ function htmlNeedsTransform(value: string, imports: ReadonlyMap<string, string>)
 }
 
 export function remarkMdxImports(
-  this: Processor | void,
+  this: MarkdownParserHost | void,
   options: RemarkMdxImportsOptions = {}
 ) {
   const { source, resolveFile, stripTruncate = true } = options;
-  let fallbackParser: ReturnType<typeof createFallbackParser> | undefined;
 
   const parseMarkdown = (markdown: string): any => {
-    if (this && typeof this.parse === "function") {
-      return this.parse(markdown);
+    if (!this || typeof this.parse !== "function") {
+      throw new Error(
+        "[remark-mdx-imports] requires a unified processor with a parser (e.g. .use(remarkParse))"
+      );
     }
-    fallbackParser ??= createFallbackParser();
-    return fallbackParser.parse(markdown);
+    return this.parse(markdown);
   };
 
   return (tree: any, file?: any): MaybePromise<void> => {
@@ -186,16 +178,57 @@ export function remarkMdxImports(
     ): MaybePromise<void> => {
       if (!Array.isArray(currentTree?.children)) return;
 
+      const imports = new Map<string, string>();
+
       if (isRoot && stripTruncate) {
-        const truncateIdx = currentTree.children.findIndex(
-          (n: any) => n.type === "html" && TRUNCATE_COMMENT_RE.test(String(n.value ?? "").trim())
-        );
-        if (truncateIdx !== -1) {
-          currentTree.children.splice(0, truncateIdx + 1);
+        for (let i = 0; i < currentTree.children.length; i++) {
+          const node = currentTree.children[i];
+          if (node.type === "html" && typeof node.value === "string") {
+            const match = TRUNCATE_COMMENT_RE.exec(node.value);
+            if (match) {
+              const remainder = node.value.slice(match.index + match[0].length);
+              if (remainder.trim()) {
+                currentTree.children.splice(0, i + 1, { type: "html", value: remainder });
+              } else {
+                currentTree.children.splice(0, i + 1);
+              }
+              break;
+            }
+          } else if (node.type === "paragraph" && Array.isArray(node.children)) {
+            let found = false;
+            for (let j = 0; j < node.children.length; j++) {
+              const inline = node.children[j];
+              if (inline.type === "html" && typeof inline.value === "string") {
+                const match = TRUNCATE_COMMENT_RE.exec(inline.value);
+                if (match) {
+                  const afterHtml = inline.value.slice(match.index + match[0].length);
+                  const tailInlines = node.children.slice(j + 1);
+                  if (afterHtml) {
+                    tailInlines.unshift({ type: "html", value: afterHtml });
+                  }
+                  const trimmed = trimInlineEdges(tailInlines);
+                  if (trimmed.length > 0) {
+                    currentTree.children.splice(0, i + 1, { type: "paragraph", children: trimmed });
+                  } else {
+                    currentTree.children.splice(0, i + 1);
+                  }
+                  found = true;
+                  break;
+                }
+              }
+            }
+            if (found) break;
+          }
+
+          // Preserve ESM imports declared above <!-- truncate -->
+          if (node.type === "mdxjsEsm" || node.type === "paragraph") {
+            const rawText = getRawNodeText(node, rawDoc);
+            if (node.type === "mdxjsEsm" || /^[ \t]*import\s/.test(rawText)) {
+              consumeEsmImports(rawText, imports);
+            }
+          }
         }
       }
-
-      const imports = new Map<string, string>();
       const topChildren: any[] = [];
 
       for (const child of currentTree.children) {

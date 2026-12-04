@@ -7,12 +7,12 @@ const extractText = (node: any): string => {
   return "";
 };
 
-type Options = {
+export interface RemarkTerminologyOptions {
   source?: string;
   resolveTerm: (slug: string) => Pick<Term, "title" | "definition"> | undefined;
-};
+}
 
-export const remarkTerminology = ({ source, resolveTerm }: Options) =>
+export const remarkTerminology = ({ source, resolveTerm }: RemarkTerminologyOptions) =>
   (tree: any, file: any) => {
     visit(tree, (node: any) => {
       if (node.type !== "textDirective" || node.name !== "term") return;
